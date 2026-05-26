@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zid Tajni - Anonimne Ispovesti</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+            max-width: 650px; 
+            margin: auto; 
+            padding: 20px; 
+            background-color: #0b0f19; 
+            color: #f3f4f6;
+        }
+        h1 { text-align: center; color: #ff4757; font-size: 2.5rem; margin-bottom: 5px; text-shadow: 0 0 10px rgba(255, 71, 87, 0.3); }
+        .podnaslov { text-align: center; color: #9ca3af; margin-bottom: 40px; }
+        
+        .forma-kontejner { 
+            background: #111827; 
+            padding: 25px; 
+            border-radius: 16px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3); 
+            margin-bottom: 40px;
+            border: 1px solid #1f2937;
+        }
+        textarea { 
+            width: 100%; 
+            height: 100px; 
+            padding: 15px; 
+            background: #1f2937;
+            color: white;
+            border: 1px solid #374151; 
+            border-radius: 10px; 
+            box-sizing: border-box; 
+            resize: none; 
+            margin-bottom: 15px; 
+            font-family: inherit;
+            font-size: 16px;
+        }
+        textarea:focus { border-color: #ff4757; outline: none; }
+        
+        button.objavi-btn { 
+            background: linear-gradient(135deg, #ff4757, #ff6b81); 
+            color: white; 
+            border: none; 
+            padding: 14px; 
+            width: 100%; 
+            border-radius: 10px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: transform 0.2s;
+        }
+        button.objavi-btn:hover { transform: translateY(-2px); }
+        
+        .kartica-ispovesti { 
+            background: #111827; 
+            padding: 20px; 
+            border-radius: 14px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); 
+            margin-bottom: 20px; 
+            border: 1px solid #1f2937;
+        }
+        
+        .tekst-ispovesti { font-size: 17px; line-height: 1.6; margin-bottom: 15px; }
+        
+        .meta-podaci { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-size: 13px; 
+            color: #6b7280;
+            border-top: 1px solid #1f2937;
+            padding-top: 12px;
+        }
+        
+        .reakcije { display: flex; gap: 8px; }
+        
+        .reakcija-btn { 
+            background: #1f2937; 
+            border: none; 
+            color: #9ca3af; 
+            padding: 6px 12px; 
+            border-radius: 20px; 
+            cursor: pointer; 
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .lajk-btn:hover { background: #065f46; color: #34d399; }
+        .dislajk-btn:hover { background: #7f1d1d; color: #f87171; }
+        .komentar-toggle-btn:hover { background: #374151; color: #e5e7eb; }
+        .share-btn { color: #3b82f6; }
+        .share-btn:hover { background: #1e3a8a; color: #60a5fa; }
+        
+        /* KOMENTARI DIZAJN */
+        .sekcija-komentara { 
+            display: none; 
+            margin-top: 15px; 
+            padding-top: 15px; 
+            border-top: 1px dashed #1f2937; 
+        }
+        .lista-komentara { margin-bottom: 15px; }
+        .komentar-jedan { 
+            background: #1f2937; 
+            padding: 10px 14px; 
+            border-radius: 8px; 
+            margin-bottom: 8px; 
+            font-size: 14px; 
+        }
+        .komentar-meta { font-size: 11px; color: #6b7280; margin-top: 5px; text-align: right; }
+        
+        .komentar-forma { display: flex; gap: 10px; }
+        .komentar-input { 
+            flex: 1; 
+            padding: 8px 12px; 
+            background: #1f2937; 
+            color: white; 
+            border: 1px solid #374151; 
+            border-radius: 6px;
+        }
+        .komentar-posalji-btn { 
+            background: #ff4757; 
+            color: white; 
+            border: none; 
+            padding: 8px 15px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: bold;
+        }
+        
+        #loading { text-align: center; color: #6b7280; padding: 20px; display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>Zid Tajni 🤫</h1>
+    <p class="podnaslov">Potpuno anonimno mesto. Izbaci to iz sebe.</p>
+
+    <div class="forma-kontejner">
+        <form method="POST">
+            <textarea name="tekst_ispovesti" placeholder="Napiši svoju tajnu ili blam..." required></textarea>
+            <button type="submit" class="objavi-btn">Objavi anonimno</button>
+        </form>
+    </div>
+
+    <div id="kontejner-ispovesti">
+        {% for ispovest in sve_ispovesti %}
+            <div class="kartica-ispovesti" id="kartica-{{ ispovest.id }}">
+                <div class="tekst-ispovesti">{{ ispovest.tekst }}</div>
+                <div class="meta-podaci">
+                    <span class="datum">{{ ispovest.datum }}</span>
+                    <div class="reakcije">
+                        <button class="reakcija-btn lajk-btn" onclick="reaguj('lajk', '{{ ispovest.id }}')">👍 <span id="lajk-brojac-{{ ispovest.id }}">{{ ispovest.lajkovi }}</span></button>
+                        <button class="reakcija-btn dislajk-btn" onclick="reaguj('dislajk', '{{ ispovest.id }}')">👎 <span id="dislajk-brojac-{{ ispovest.id }}">{{ ispovest.dislajkovi }}</span></button>
+                        <button class="reakcija-btn komentar-toggle-btn" onclick="prikaziKomentare('{{ ispovest.id }}')">💬 <span id="kom-brojac-{{ ispovest.id }}">{{ ispovest.broj_komentara }}</span></button>
+                        <button class="reakcija-btn share-btn" onclick="shareIspovest('{{ ispovest.tekst }}')">🔗 Share</button>
+                    </div>
+                </div>
+                
+                <div class="sekcija-komentara" id="sekcija-{{ ispovest.id }}">
+                    <div class="lista-komentara" id="lista-{{ ispovest.id }}"></div>
+                    <div class="komentar-forma">
+                        <input type="text" class="komentar-input" id="input-{{ ispovest.id }}" placeholder="Napiši anoniman komentar...">
+                        <button class="komentar-posalji-btn" onclick="dodajKomentar('{{ ispovest.id }}')">Pošalji</button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div id="loading">Učitavanje novih ispovesti...</div>
+
+    <script>
+        let offset = 5;
+        const limit = 5;
+        let isloading = false;
+        let hasMore = true;
+
+        function reaguj(tip, id) {
+            fetch(`/${tip}/${id}`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'uspeh') {
+                        document.getElementById(`${tip}-brojac-${id}`).innerText = data.nova_vrednost; 
+                    }
+                });
+        }
+
+        // Nova funkcija za deljenje
+        function shareIspovest(tekst) {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Zid Tajni',
+                    text: tekst,
+                }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(tekst).then(() => {
+                    alert("Tekst kopiran! Nalepi ga na svoj Story.");
+                });
+            }
+        }
+
+        function prikaziKomentare(id) {
+            const sekcija = document.getElementById(`sekcija-${id}`);
+            if (sekcija.style.display === 'block') {
+                sekcija.style.display = 'none';
+            } else {
+                sekcija.style.display = 'block';
+                fetch(`/komentari/${id}`)
+                    .then(res => res.json())
+                    .then(komentari => {
+                        const lista = document.getElementById(`lista-${id}`);
+                        lista.innerHTML = '';
+                        komentari.forEach(k => {
+                            lista.innerHTML += `
+                                <div class="komentar-jedan">
+                                    <div>${k.tekst}</div>
+                                    <div class="komentar-meta">${k.datum}</div>
+                                </div>
+                            `;
+                        });
+                    });
+            }
+        }
+
+        function dodajKomentar(id) {
+            const input = document.getElementById(`input-${id}`);
+            const tekst = input.value.trim();
+            if (!tekst) return;
+
+            fetch(`/komentari/${id}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tekst: tekst })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'uspeh') {
+                    const lista = document.getElementById(`lista-${id}`);
+                    lista.innerHTML += `
+                        <div class="komentar-jedan">
+                            <div>${data.tekst}</div>
+                            <div class="komentar-meta">${data.datum}</div>
+                        </div>
+                    `;
+                    input.value = '';
+                    const brojac = document.getElementById(`kom-brojac-${id}`);
+                    brojac.innerText = parseInt(brojac.innerText) + 1;
+                }
+            });
+        }
+
+        window.onscroll = function() {
+            if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 200) {
+                if (!isloading && hasMore) { ucitajJosIspovesti(); }
+            }
+        };
+
+        function ucitajJosIspovesti() {
+            isloading = true;
+            document.getElementById('loading').style.display = 'block';
+
+            fetch(`/ucitaj-jos?offset=${offset}&limit=${limit}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.length === 0) {
+                        hasMore = false;
+                        document.getElementById('loading').innerText = "To je sve za danas!";
+                        return;
+                    }
+
+                    const kontejner = document.getElementById('kontejner-ispovesti');
+                    data.forEach(ispovest => {
+                        const kartica = document.createElement('div');
+                        kartica.className = 'kartica-ispovesti';
+                        kartica.id = `kartica-${ispovest.id}`;
+                        kartica.innerHTML = `
+                            <div class="tekst-ispovesti">${ispovest.tekst}</div>
+                            <div class="meta-podaci">
+                                <span class="datum">${ispovest.datum}</span>
+                                <div class="reakcije">
+                                    <button class="reakcija-btn lajk-btn" onclick="reaguj('lajk', '${ispovest.id}')">👍 <span id="lajk-brojac-${ispovest.id}">${ispovest.lajkovi}</span></button>
+                                    <button class="reakcija-btn dislajk-btn" onclick="reaguj('dislajk', '${ispovest.id}')">👎 <span id="dislajk-brojac-${ispovest.id}">${ispovest.dislajkovi}</span></button>
+                                    <button class="reakcija-btn komentar-toggle-btn" onclick="prikaziKomentare('${ispovest.id}')">💬 <span id="kom-brojac-${ispovest.id}">${ispovest.broj_komentara}</span></button>
+                                    <button class="reakcija-btn share-btn" onclick="shareIspovest('${ispovest.tekst}')">🔗 Share</button>
+                                </div>
+                            </div>
+                            <div class="sekcija-komentara" id="sekcija-${ispovest.id}">
+                                <div class="lista-komentara" id="lista-${ispovest.id}"></div>
+                                <div class="komentar-forma">
+                                    <input type="text" class="komentar-input" id="input-${ispovest.id}" placeholder="Napiši anoniman komentar...">
+                                    <button class="komentar-posalji-btn" onclick="dodajKomentar('${ispovest.id}')">Pošalji</button>
+                                </div>
+                            </div>
+                        `;
+                        kontejner.appendChild(kartica);
+                    });
+
+                    offset += limit;
+                    isloading = false;
+                    document.getElementById('loading').style.display = 'none';
+                });
+        }
+    </script>
+</body>
+</html>
